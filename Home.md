@@ -45,8 +45,4 @@ Welcome to the **flutter_carplay** wiki! This package brings CarPlay and Android
 
 ## Version
 
-<<<<<<< HEAD
 Current stable: **v1.2.4**
-=======
-Current stable: **v1.2.4**
->>>>>>> 0b5463c (Initial wiki: Setup guides, templates, troubleshooting, FAQ)
