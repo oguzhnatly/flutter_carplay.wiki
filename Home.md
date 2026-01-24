@@ -36,7 +36,6 @@ Welcome to the **flutter_carplay** wiki! This package brings CarPlay and Android
 - 🚧 More templates coming soon
 
 ## Resources
-
 - 📦 [pub.dev package](https://pub.dev/packages/flutter_carplay)
 - 🐛 [Issue tracker](https://github.com/oguzhnatly/flutter_carplay/issues)
 - 💬 [Discord community](https://discord.gg/Xz6WVezFfh)
@@ -45,4 +44,4 @@ Welcome to the **flutter_carplay** wiki! This package brings CarPlay and Android
 
 ## Version
 
-Current stable: **v1.2.4**
+Current stable: **v1.2.5**
