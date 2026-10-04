@@ -8,7 +8,7 @@ The Now Playing template displays audio playback controls and metadata on CarPla
 
 ```dart
 // Show the Now Playing template
-await FlutterCarplay.showNowPlaying(animated: true);
+await FlutterCarplay.showSharedNowPlaying(animated: true);
 ```
 
 ## Integration with audio_service
@@ -42,9 +42,9 @@ void setupCarPlay() {
   final flutterCarplay = FlutterCarplay();
   
   flutterCarplay.addListenerOnConnectionChange((status) {
-    if (status == CPConnectionStatusTypes.connected) {
+    if (status == ConnectionStatusTypes.connected) {
       // CarPlay connected, show now playing if audio is active
-      FlutterCarplay.showNowPlaying(animated: true);
+      FlutterCarplay.showSharedNowPlaying(animated: true);
     }
   });
 }
@@ -77,28 +77,31 @@ This uses the system's Now Playing interface which integrates better with iOS.
 
 ## Safe Multiple Calls
 
-You can safely call `showNowPlaying` multiple times. The package handles this gracefully:
+Repeated `showSharedNowPlaying` calls do not add duplicate copies of the shared template. The method returns a boolean; an already-present template or a failed push can return `false`:
 
 ```dart
-// These are all safe
-await FlutterCarplay.showNowPlaying(animated: true);
-await FlutterCarplay.showNowPlaying(animated: true); // No error
+final shown = await FlutterCarplay.showSharedNowPlaying(animated: true);
+print('Now Playing navigation accepted: $shown');
 ```
 
 ## Hiding Now Playing
 
+When Now Playing is the top screen in a pushed navigation stack, return to the previous template:
+
 ```dart
-await FlutterCarplay.hideNowPlaying(animated: true);
+await FlutterCarplay.pop(animated: true);
 ```
+
+There is no separate `hideNowPlaying` API. Use `popToRoot()` if your app needs to return to its root instead.
 
 ## Tab Bar Integration
 
-When using Now Playing with a Tab Bar, iOS can automatically add a Now Playing tab:
+Use a tab bar for your app's sections, respecting the host's native `CPTabBarTemplate.maximumTabCount`:
 
 ```dart
 final tabBar = CPTabBarTemplate(
   templates: [
-    // Your tabs (max 4 if you want Now Playing as 5th)
+    // Your category-supported tabs.
     homeTemplate,
     browseTemplate,
     libraryTemplate,
@@ -107,7 +110,7 @@ final tabBar = CPTabBarTemplate(
 );
 ```
 
-The system will add the Now Playing tab automatically when audio is playing.
+Navigate to the shared Now Playing screen with `FlutterCarplay.showSharedNowPlaying()`. Do not assume that starting audio automatically adds a fifth tab. The package does not expose a custom Now Playing template constructor.
 
 ## Best Practices
 

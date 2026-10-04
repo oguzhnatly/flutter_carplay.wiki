@@ -32,12 +32,14 @@ let flutterEngine = FlutterEngine(
 )
 ```
 
-And call `forceUpdateRootTemplate()` after setting the root template:
+The native connection hook installs the configured root. If an existing root needs a later refresh, use the retained controller after initial setup:
 
 ```dart
-FlutterCarplay.setRootTemplate(rootTemplate: myTemplate, animated: true);
-_flutterCarplay.forceUpdateRootTemplate();
+// Refresh an already-installed root when its content changes.
+await _flutterCarplay.forceUpdateRootTemplate();
 ```
+
+Do not replace the root again just before presenting voice control. The conversational example already installs its root during setup; awaiting a redundant replacement can leave presentation blocked on the host completion.
 
 ---
 
@@ -45,11 +47,14 @@ _flutterCarplay.forceUpdateRootTemplate();
 
 **Cause**: The template was recreated but the item references are stale.
 
-**Solution**: Use `updateSections()` instead of recreating the entire template:
+**Solution**: Send updated sections through the retained controller instead of recreating the entire template:
 
 ```dart
-// Good: Update sections in place
-listTemplate.updateSections(newSections);
+// Good: Update native sections and Dart references together.
+await carplay.updateListTemplateSections(
+  elementId: listTemplate.uniqueId,
+  sections: newSections,
+);
 
 // Avoid: Recreating the template breaks item references
 // FlutterCarplay.setRootTemplate(rootTemplate: newTemplate, animated: true);
@@ -73,7 +78,7 @@ CPListItem(
     // ALWAYS call complete() when done
     complete();  // Don't forget this!
   },
-)
+);
 ```
 
 ---
@@ -95,8 +100,10 @@ CPListItem(
 
 **Solution**: 
 - Use appropriately sized images (CarPlay display is small)
-- PR #79 addresses background image loading (coming soon)
+- Remote raster images are loaded asynchronously in current releases
 - Consider using asset images instead of URLs for critical UI
+- Flutter asset SVGs are rasterized; file SVGs and remote SVGs are not
+- Voice presentation waits for every state and action image; an image error fails presentation
 
 ---
 
@@ -109,6 +116,38 @@ CPListItem(
 1. Update to the latest version
 2. Ensure you're using the shared engine pattern
 3. Handle the connection callback to reinitialize state
+
+---
+
+### Voice control does not open or controls are unavailable
+
+**Checks**:
+
+1. Keep a `FlutterCarplay` instance listening and confirm CarPlay is connected
+2. Present voice control only with `FlutterCarplay.showVoiceControl`, never as a root, tab or pushed screen
+3. Close any existing modal or pending presentation; only one modal can be owned at a time
+4. Use the app category Apple approved and a matching provisioning profile. Conversational apps need `com.apple.developer.carplay-voice-based-conversation` and iOS 26.4
+5. Action and navigation buttons require iOS 26.4 and Xcode 26.4 or later. Older systems or SDKs report `unsupported_version`
+6. Check one to five distinct state identifiers, nonempty supplied titles, unique button IDs, the native action-count limit and at most two navigation buttons per side
+7. Check every state and action image can load before presentation
+
+`showVoiceControl` returns `false` for disconnection, modal contention or successful cancellation. Invalid native arguments produce `invalid_argument`; native presentation failures produce `carplay_error`. Rejected presentation does not invoke `onDismiss`. See [Voice Control Template](Templates#voice-control-template) for limits and lifecycle semantics.
+
+### Voice state activation returns false
+
+Only the currently presented voice template can activate a known state. CarPlay rate limits changes and may ignore rapid requests. A successful return reflects the native `activeStateIdentifier` immediately after activation. Avoid rapid transitions and do not start recording or playback that depends on a rejected state.
+
+### Voice cancellation does not dismiss the screen
+
+Stop speech recognition and TTS as soon as cancellation begins. `popModal()` returns `false` if native dismissal fails; the still-visible template retains its controls and ownership so dismissal can be retried. `onDismiss` is not invoked for a failed dismissal. Also clean up on background, disconnect and disposal; do not rely exclusively on a successful dismissal callback.
+
+### Speech permissions or vehicle audio do not work
+
+The template package does not capture audio or request permissions. The optional example has microphone and speech usage descriptions and starts recording only after an explicit microphone action, permission approval and confirmed voice presentation/state. Check permissions on iPhone before driving. Errors and transcripts are phone-only.
+
+Use the separate conversational entry point and app-only `CARPLAY_ENTITLEMENTS_FILE=Conversational.entitlements` setting described in [Optional Speech Example](Templates#optional-speech-example). The default example's parking entitlement must remain parking; it does not authorize conversational recording. Do not apply `CODE_SIGN_ENTITLEMENTS` globally to embedded frameworks.
+
+The example waits for native speech terminal events before reusing audio providers. A `speak()` or `stop()` acknowledgement does not prove audio has finished. Car microphone selection, interruptions, Bluetooth or USB routing and other audio resumption require real-host validation; simulator results do not establish them. See the [example README](https://github.com/oguzhnatly/flutter_carplay/blob/v1.7.0/example/README.md) for provider-specific limitations.
 
 ---
 
@@ -159,9 +198,9 @@ if (Platform.isIOS) {
 
 ### Obfuscation breaks the package
 
-**Cause**: `runtimeType.toString()` is used internally, which breaks with obfuscation.
+**Status**: The original template-dispatch issue (#28) was fixed in v1.2.6 by using explicit type checks. v1.7.0 includes that fix.
 
-**Status**: Known issue (#28). Workaround: exclude flutter_carplay from obfuscation in your ProGuard rules.
+Update older package versions before applying workarounds. If a current build still fails, report the platform, package version, obfuscation command and a minimal reproduction. Android ProGuard/R8 rules are not a workaround for Dart obfuscation.
 
 ---
 

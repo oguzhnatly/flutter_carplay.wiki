@@ -2,11 +2,13 @@
 
 ## Prerequisites
 
-- Xcode 14+
-- iOS 14.0+ deployment target
-- **CarPlay entitlement from Apple** (required for App Store)
+- Flutter 3.44.0 or later and Dart 3.12.0 or later
+- Xcode supported by your Flutter SDK
+- iOS 14.0 or later deployment target for basic CarPlay support
+- iOS 26.4 and Xcode 26.4 or later for voice action buttons and navigation bar controls
+- **The CarPlay entitlement Apple approved for your app category** and a matching provisioning profile for device builds and distribution
 
-> ⚠️ You need to request a CarPlay entitlement from Apple before submitting to the App Store. For development and testing, you can use the CarPlay Simulator.
+> ⚠️ Request the appropriate [CarPlay entitlement](https://developer.apple.com/contact/carplay/) before physical-device testing, TestFlight, Ad Hoc or App Store distribution. CarPlay Simulator is useful for development, but configure the category's entitlement key there too. Simulator support does not grant approval for a device build or make every template available.
 
 ## Step 1: Update Info.plist
 
@@ -16,7 +18,7 @@ Add the CarPlay scene configuration to your `ios/Runner/Info.plist`:
 <key>UIApplicationSceneManifest</key>
 <dict>
   <key>UIApplicationSupportsMultipleScenes</key>
-  <true/>
+  <false/>
   <key>UISceneConfigurations</key>
   <dict>
     <!-- CarPlay Scene -->
@@ -80,7 +82,7 @@ import Flutter
 // Global Flutter engine for sharing between app and CarPlay
 let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadlessExecution: true)
 
-@UIApplicationMain
+@main
 @objc class AppDelegate: FlutterAppDelegate {
     override func application(
         _ application: UIApplication,
@@ -95,9 +97,9 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
 }
 ```
 
-## Step 4: Add Entitlements (for App Store)
+## Step 4: Add Entitlements
 
-Create or update `ios/Runner/Runner.entitlements`:
+Create or update `ios/Runner/Runner.entitlements` and set the app target's **Code Signing Entitlements** to that file. Use the key matching the category Apple approved. This is an audio-app example, not a universal entitlement:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -110,13 +112,29 @@ Create or update `ios/Runner/Runner.entitlements`:
 </plist>
 ```
 
-Available entitlements (request from Apple):
-- `com.apple.developer.carplay-audio` — Audio apps
-- `com.apple.developer.carplay-messaging` — Messaging apps
-- `com.apple.developer.carplay-navigation` — Navigation apps
-- `com.apple.developer.carplay-parking` — Parking apps
-- `com.apple.developer.carplay-quick-ordering` — Quick food ordering
-- `com.apple.developer.carplay-charging` — EV charging apps
+Available category entitlements include:
+
+| Entitlement | App category |
+|-------------|--------------|
+| `com.apple.developer.carplay-audio` | Audio playback |
+| `com.apple.developer.carplay-communication` | Calling or messaging |
+| `com.apple.developer.carplay-maps` | Maps and navigation |
+| `com.apple.developer.carplay-parking` | Parking |
+| `com.apple.developer.carplay-quick-ordering` | Quick ordering |
+| `com.apple.developer.carplay-charging` | EV charging |
+| `com.apple.developer.carplay-fueling` | Fuel stations |
+| `com.apple.developer.carplay-driving-task` | Driving tasks |
+| `com.apple.developer.carplay-voice-based-conversation` | Voice based conversational apps, iOS 26.4 or later |
+
+Template availability is category-specific. Check the current [CarPlay Developer Guide](https://developer.apple.com/download/files/CarPlay-Developer-Guide.pdf) before choosing templates or recording audio. Adding a key does not substitute for Apple approval or a matching provisioning profile.
+
+### Optional conversational configuration
+
+The default example uses `com.apple.developer.carplay-parking` to keep its Point of Interest demo available. Leave that default intact. For an approved conversational app, use the separate `example/lib/voice_control_main.dart` entry point and `example/ios/Runner/Conversational.entitlements`.
+
+Select the example's app-only build setting `CARPLAY_ENTITLEMENTS_FILE=Conversational.entitlements`. Do not override `CODE_SIGN_ENTITLEMENTS` globally, which also affects embedded frameworks. See [Optional Speech Example](Templates#optional-speech-example) for the full build command, permission keys and lifecycle requirements.
+
+Conversational voice controls require iOS 26.4 and Xcode 26.4 or later. The basic voice indicator remains available to eligible navigation apps on the package's iOS 14 minimum, but this does not make the conversational category available on older iOS versions. The core template package supplies neither speech recognition nor TTS and does not request microphone access.
 
 ## Testing with CarPlay Simulator
 
@@ -133,7 +151,7 @@ Or use the standalone CarPlay Simulator:
 
 The package supports launching CarPlay even when the app isn't running on the phone. This is handled automatically when you configure the shared Flutter engine as shown above.
 
-To force update the template after connection:
+The native connection hook installs the configured root. If your app needs to refresh it later, keep a controller instance and call:
 
 ```dart
 _flutterCarplay.forceUpdateRootTemplate();

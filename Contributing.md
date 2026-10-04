@@ -11,6 +11,8 @@ We welcome contributions to flutter_carplay! Here's how to get started.
 
 ## Development Setup
 
+Use Flutter 3.44.0 or later and Dart 3.12.0 or later. The example and CI use Flutter 3.44.2. Voice action buttons and navigation controls require iOS 26.4 and Xcode 26.4 or later. See the package's [contribution guide](https://github.com/oguzhnatly/flutter_carplay/blob/v1.7.0/CONTRIBUTING.md) for platform checks and standards.
+
 ### 1. Fork and Clone
 
 ```bash
@@ -34,15 +36,18 @@ flutter run
 
 Then open CarPlay Simulator in Xcode (I/O → External Displays → CarPlay).
 
+The default example keeps its parking entitlement. The optional conversational app has a separate entry point and entitlement selection; see [Optional Speech Example](Templates#optional-speech-example). Do not replace the parking default to test voice features.
+
 ## Project Structure
 
 ```
 flutter_carplay/
 ├── lib/                     # Dart code
 │   ├── flutter_carplay.dart # Main exports
-│   └── models/              # Template models
+│   ├── models/              # CarPlay template models
+│   └── aa_models/           # Android Auto template models
 ├── ios/                     # iOS native code
-│   └── Classes/
+│   └── flutter_carplay/Sources/flutter_carplay/
 │       ├── models/          # Swift template implementations
 │       └── SwiftFlutterCarplayPlugin.swift
 ├── android/                 # Android native code
@@ -57,9 +62,10 @@ Edit files in `lib/`. The package uses a JSON-based communication layer between 
 
 ### iOS (Swift) Changes
 
-Edit files in `ios/Classes/`. Key files:
+Edit files in `ios/flutter_carplay/Sources/flutter_carplay/`, shared by Swift Package Manager and CocoaPods. Key files:
 - `SwiftFlutterCarplayPlugin.swift` — Main plugin entry point
-- `FlutterCarPlaySceneDelegate.swift` — CarPlay scene handling
+- `FlutterCarplayPluginSceneDelegate.swift` — CarPlay scene handling
+- `FCPModalController.swift` — Modal presentation and dismissal
 - `models/*.swift` — Template implementations
 
 ### Android (Kotlin) Changes
@@ -86,7 +92,6 @@ Edit files in `android/src/main/kotlin/`. Android Auto support is newer, so ther
 
 - **Dart**: Follow [Effective Dart](https://dart.dev/guides/language/effective-dart)
 - **Swift**: Follow [Swift API Design Guidelines](https://swift.org/documentation/api-design-guidelines/)
-- **No dashes in strings**: Project preference (use other punctuation)
 
 ## Testing
 
@@ -111,8 +116,7 @@ Look for issues labeled `good first issue` on GitHub.
 ### Needed Features
 
 - Map Template support
-- Search Template support
-- Voice Control integration
+- Search and Voice Control improvements for their supported categories
 - More Android Auto templates
 - Better error handling
 

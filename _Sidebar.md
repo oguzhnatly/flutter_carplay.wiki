@@ -9,6 +9,11 @@
 
 ### Usage
 - [Templates](Templates)
+  - [CarPlay Templates](Templates#carplay-templates)
+  - [Search Template](Templates#search-template)
+  - [Voice Control Template](Templates#voice-control-template)
+  - [Optional Speech Example](Templates#optional-speech-example)
+  - [Android Auto Templates](Templates#android-auto-templates)
 - [Now Playing](Now-Playing)
 
 ### Help

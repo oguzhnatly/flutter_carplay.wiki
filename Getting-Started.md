@@ -1,12 +1,21 @@
 # Getting Started
 
+## Requirements
+
+- Flutter 3.44.0 or later and Dart 3.12.0 or later (already required since v1.6.6)
+- iOS 14.0 or later for basic CarPlay support; availability also depends on the approved app category
+- iOS 26.4 and Xcode 26.4 or later for voice action buttons and navigation bar controls
+- Android API level 21 or later for the plugin, subject to your Flutter app and dependency requirements
+
+The [voice conversation example](Templates#optional-speech-example) has a separate entry point and requires the approved conversational entitlement. The default example keeps its parking entitlement.
+
 ## Installation
 
 Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_carplay: ^1.2.4
+  flutter_carplay: ^1.7.0
 ```
 
 Then run:
@@ -26,6 +35,7 @@ Before using the package, you need to configure your app for each platform:
 ### CarPlay (iOS)
 
 ```dart
+import 'package:flutter/material.dart';
 import 'package:flutter_carplay/flutter_carplay.dart';
 
 class MyApp extends StatefulWidget {
@@ -58,7 +68,7 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
-  void _onConnectionChange(CPConnectionStatusTypes status) {
+  void _onConnectionChange(ConnectionStatusTypes status) {
     print('CarPlay connection: $status');
   }
 
@@ -95,6 +105,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     _flutterCarplay.removeListenerOnConnectionChange();
+    _flutterCarplay.closeConnection();
     super.dispose();
   }
 
@@ -114,17 +125,32 @@ class _MyAppState extends State<MyApp> {
 ```dart
 import 'package:flutter_carplay/flutter_carplay.dart';
 
-// Android Auto uses a separate controller
+// Keep the controller alive for connection and interaction callbacks.
 final _androidAuto = FlutterAndroidAuto();
 
-void setupAndroidAuto() {
-  _androidAuto.setRootTemplate(
-    rootTemplate: // your template here
+Future<void> setupAndroidAuto() async {
+  await FlutterAndroidAuto.setRootTemplate(
+    template: AAListTemplate(
+      title: 'Home',
+      sections: [
+        AAListSection(
+          items: [
+            AAListItem(
+              title: 'Hello Android Auto!',
+              subtitle: 'Tap to interact',
+              onPress: (complete, item) => complete(),
+            ),
+          ],
+        ),
+      ],
+    ),
   );
 }
 ```
 
 ## Next Steps
+
+Use `CP` models only with `FlutterCarplay` and `AA` models only with `FlutterAndroidAuto`. Call the appropriate setup on its platform, not both on every device.
 
 - [iOS Setup](iOS-Setup) — Configure CarPlay entitlements
 - [Android Auto Setup](Android-Auto-Setup) — Configure Android Auto

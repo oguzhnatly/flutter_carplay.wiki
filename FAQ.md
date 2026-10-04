@@ -4,15 +4,15 @@
 
 ### Do I need a CarPlay entitlement from Apple?
 
-**For development**: No. You can test using the CarPlay Simulator in Xcode.
+**For simulator development**: You can test with CarPlay Simulator without an approved device provisioning profile, but configure the entitlement key for your app category. The host still restricts template availability.
 
-**For App Store**: Yes. You must request a CarPlay entitlement from Apple. Apply at [Apple's CarPlay page](https://developer.apple.com/carplay/).
+**For physical-device builds and distribution**: Yes. Request the appropriate entitlement from [Apple](https://developer.apple.com/contact/carplay/) and use a matching provisioning profile. This applies to device testing, TestFlight, Ad Hoc and App Store builds. See [iOS Setup](iOS-Setup).
 
 ---
 
 ### Does this work with Android Auto?
 
-Yes! Android Auto support was added in v1.2.0. Not all features are available yet, but basic templates work. See [Android Auto Setup](Android-Auto-Setup).
+Yes. Android Auto support was added in v1.2.0. v1.7.0 supports List, Grid, Tab Bar, Alert, Message, Long Message and Pane templates with separate `AA` models and the `FlutterAndroidAuto` controller. Category and host API restrictions still apply; Tab Bar requires Car App API level 6 or later. See [Android Auto Setup](Android-Auto-Setup) and [Android Auto Templates](Templates#android-auto-templates).
 
 ---
 
@@ -26,7 +26,11 @@ Yes! Use the CarPlay Simulator:
 
 ### What iOS version is required?
 
-iOS 14.0 or later. CarPlay templates were introduced in iOS 12, but this package requires iOS 14+.
+iOS 14.0 or later for basic CarPlay support. Voice action buttons, voice navigation bar controls and the conversational app category require iOS 26.4; the controls also need Xcode 26.4 or later. The approved app category determines availability. See [Voice Control Template](Templates#voice-control-template).
+
+### What Flutter and Dart versions are required?
+
+Flutter 3.44.0 or later and Dart 3.12.0 or later. These minimums were raised in v1.6.6 and are unchanged in v1.7.0.
 
 ---
 
@@ -41,34 +45,41 @@ CPListItem(
   text: 'Song',
   image: 'assets/album.png',     // Asset
   // Or: image: 'https://...jpg',  // URL
-)
+);
 ```
 
-For URLs, images are loaded in the background (v1.2.4+).
+Remote raster images are loaded asynchronously. Flutter asset SVGs are rasterized before reaching the host; remote SVGs and file SVGs are not. Voice presentation waits for its images to load.
 
 ---
 
 ### How do I update list items dynamically?
 
-Use `updateSections()` instead of recreating the template:
+Use the controller to update both the displayed native template and the Dart model without recreating the template:
 
 ```dart
-listTemplate.updateSections([
-  CPListSection(items: [...newItems]),
-]);
+await carplay.updateListTemplateSections(
+  elementId: listTemplate.uniqueId,
+  sections: [CPListSection(items: newItems)],
+);
 ```
+
+Here `carplay` is the retained `FlutterCarplay` instance. The model's `updateSections()` alone updates the Dart collection, not the displayed native template.
 
 ---
 
 ### Can I hide the A-Z section index?
 
-Yes! Added in v1.2.4:
+Yes. In v1.7.0, set `sectionIndexEnabled` on each `CPListSection`, not on `CPListTemplate`:
 
 ```dart
 CPListTemplate(
-  sections: [...],
-  sectionIndexEnabled: false,  // Hides the index
-)
+  sections: [
+    CPListSection(
+      sectionIndexEnabled: false,
+      items: [CPListItem(text: 'Item')],
+    ),
+  ],
+);
 ```
 
 ---
@@ -125,11 +136,21 @@ void launchMaps(double lat, double lng) {
 
 ## Limitations
 
+### Are Search and Voice Control supported?
+
+Yes. [Search](Templates#search-template) was added in v1.4.0 and can be a root or pushed template. [Voice Control](Templates#voice-control-template) was added in v1.7.0 and is modal only. Their availability still depends on the approved app category.
+
+### Does Voice Control include speech recognition, TTS or Siri activation?
+
+No. The template provides visual states and controls, not audio capture, transcription, spoken responses, microphone permissions or Siri/hands-free activation. The [optional example](Templates#optional-speech-example) uses `speech_to_text` and `flutter_tts` separately, requires an explicit microphone action, keeps text on the phone and cleans up audio on cancellation, background and disconnect. Car microphone routing must be validated on a real host.
+
+### Why does voice state activation return false?
+
+Activation only applies to the currently presented voice template and a known state identifier. CarPlay rate limits rapid changes. `true` means the native `activeStateIdentifier` matched immediately after the call, not that recognition or speech playback started. Handle `false` without starting an operation that depends on an unconfirmed indicator.
+
 ### What templates are NOT supported yet?
 
-- **Map Template**: Planned for future release
-- **Search Template**: Planned (PR was open but needs update)
-- **Voice Control**: Planned
+CarPlay Map Template support remains planned. Android Auto Map, Search, Point of Interest and Voice Control templates are not implemented by this package. See the [README roadmap](https://github.com/oguzhnatly/flutter_carplay/blob/v1.7.0/README.md#road-map).
 
 ---
 
@@ -143,7 +164,7 @@ This is an Apple restriction, not a package limitation.
 
 ### Can I play video on CarPlay?
 
-No. Apple doesn't allow video playback on CarPlay for safety reasons.
+This package does not expose video playback or arbitrary video UI on CarPlay. Use the supported templates and follow Apple's requirements for your app category.
 
 ---
 
@@ -153,9 +174,9 @@ Yes, if configured correctly with the shared Flutter engine. See [iOS Setup](iOS
 
 ---
 
-### Can I have more than 4 tabs?
+### How many tabs can I use?
 
-The Tab Bar supports up to 4 custom tabs. If Now Playing is active, iOS adds it as a 5th tab automatically.
+CarPlay validates against the native `CPTabBarTemplate.maximumTabCount`; the category and host control availability. Do not assume an automatic fifth Now Playing tab. Use `FlutterCarplay.showSharedNowPlaying()` for the shared media screen. Android Auto Tab Bar supports two to four tabs on Car App API level 6 or later.
 
 ---
 
